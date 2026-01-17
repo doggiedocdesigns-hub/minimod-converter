@@ -1,21 +1,23 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>MiniMod 21fps AMV/AVI Converter</title>
+    <title>MiniMod Hardware-Proven Converter</title>
     <script src="https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.10.1/dist/ffmpeg.min.js"></script>
     <style>
         body { font-family: sans-serif; text-align: center; padding: 40px; background: #f0f2f5; }
-        #drop-zone { border: 3px dashed #007bff; padding: 60px; background: white; cursor: pointer; border-radius: 15px; max-width: 500px; margin: 0 auto; }
+        #drop-zone { border: 3px dashed #007bff; padding: 60px; background: white; cursor: pointer; border-radius: 15px; max-width: 500px; margin: 0 auto; transition: 0.2s; }
+        #drop-zone.dragover { background: #e1efff; }
         #status { margin-top: 20px; font-weight: bold; color: #555; }
         #downloadBtn { display: none; margin-top: 20px; padding: 15px 30px; background: #28a745; color: white; text-decoration: none; border-radius: 8px; font-weight: bold; }
     </style>
 </head>
 <body>
-    <h2>MiniMod 21fps AMV/AVI Converter</h2>
+    <h2>MiniMod 21fps AMV Converter</h2>
+    <p>Using Exact Command: hflip, scale 320:240, Block Size 1050</p>
     <div id="drop-zone">CLICK HERE or DRAG MP4 HERE</div>
     <input type="file" id="file-input" style="display:none" accept="video/mp4">
     <div id="status">Ready</div>
-    <a id="downloadBtn" href="#">DOWNLOAD .AVI VIDEO</a>
+    <a id="downloadBtn" href="#">DOWNLOAD CONVERTED VIDEO</a>
 
     <script>
         const { createFFmpeg, fetchFile } = FFmpeg;
@@ -26,9 +28,11 @@
 
         dropZone.onclick = () => fileInput.click();
 
-        window.addEventListener("dragover", e => e.preventDefault());
+        window.addEventListener("dragover", e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+        window.addEventListener("dragleave", () => dropZone.classList.remove('dragover'));
         window.addEventListener("drop", e => {
             e.preventDefault();
+            dropZone.classList.remove('dragover');
             const file = e.dataTransfer.files[0];
             if (file) processVideo(file);
         });
@@ -39,31 +43,33 @@
             try {
                 status.innerText = "Starting Engine...";
                 if (!ffmpeg.isLoaded()) await ffmpeg.load();
-                status.innerText = "Converting Using Original Command...";
+                status.innerText = "Converting Using Original Hardware Command...";
                 ffmpeg.FS('writeFile', 'input.mp4', await fetchFile(file));
                 
-                // YOUR ORIGINAL SUCCESSFUL COMMAND CODE
+                // YOUR EXACT PROVEN COMMAND
                 await ffmpeg.run(
-                    '-i', 'input.mp4', 
-                    '-c:v', 'amv', 
-                    '-s', '128x128', 
-                    '-r', '21', 
-                    '-f', 'avi', 
-                    '-q:v', '3', 
-                    'output.avi'
+                    '-i', 'input.mp4',
+                    '-vf', 'hflip,scale=320:240',
+                    '-c:v', 'amv',
+                    '-c:a', 'adpcm_ima_amv',
+                    '-r', '21',
+                    '-ac', '1',
+                    '-ar', '22050',
+                    '-block_size', '1050',
+                    'output.amv'
                 );
                 
-                const data = ffmpeg.FS('readFile', 'output.avi');
-                const url = URL.createObjectURL(new Blob([data.buffer], { type: 'video/x-msvideo' }));
+                const data = ffmpeg.FS('readFile', 'output.amv');
+                const url = URL.createObjectURL(new Blob([data.buffer], { type: 'video/x-amv' }));
                 
-                status.innerText = "Success! AMV/AVI Ready.";
+                status.innerText = "Success! AMV Ready.";
                 const btn = document.getElementById('downloadBtn');
                 btn.href = url;
-                btn.download = "minimod_21fps.avi";
+                btn.download = "1.amv"; // Naming it exactly 1.amv as in your command
                 btn.style.display = "inline-block";
             } catch (err) {
                 console.error(err);
-                status.innerText = "Error: Conversion Failed.";
+                status.innerText = "Error: Check Console (F12)";
             }
         }
     </script>
