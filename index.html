@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>MiniMod 21fps Converter</title>
+    <script src="https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.10.1/dist/ffmpeg.min.js"></script>
+    <style>
+        body { font-family: sans-serif; text-align: center; padding: 40px; background: #f0f2f5; }
+        #drop-zone { border: 3px dashed #007bff; padding: 60px; background: white; cursor: pointer; border-radius: 15px; max-width: 500px; margin: 0 auto; transition: 0.2s; }
+        #drop-zone.dragover { background: #e1efff; }
+        #status { margin-top: 20px; font-weight: bold; color: #555; }
+        #downloadBtn { display: none; margin-top: 20px; padding: 15px 30px; background: #28a745; color: white; text-decoration: none; border-radius: 8px; }
+    </style>
+</head>
+<body>
+    <h2>MiniMod 21fps Converter</h2>
+    <div id="drop-zone">CLICK HERE or DRAG MP4 HERE</div>
+    <input type="file" id="file-input" style="display:none" accept="video/mp4">
+    <div id="status">Ready</div>
+    <a id="downloadBtn" href="#">DOWNLOAD CONVERTED VIDEO</a>
+
+    <script>
+        const { createFFmpeg, fetchFile } = FFmpeg;
+        const ffmpeg = createFFmpeg({ log: true });
+        const dropZone = document.getElementById('drop-zone');
+        const fileInput = document.getElementById('file-input');
+        const status = document.getElementById('status');
+
+        dropZone.onclick = () => fileInput.click();
+
+        // Fixes the "video just plays" issue
+        window.addEventListener("dragover", e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+        window.addEventListener("dragleave", () => dropZone.classList.remove('dragover'));
+        window.addEventListener("drop", e => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            const file = e.dataTransfer.files[0];
+            if (file) processVideo(file);
+        });
+
+        fileInput.onchange = (e) => { if (e.target.files[0]) processVideo(e.target.files[0]); };
+
+        async function processVideo(file) {
+            try {
+                status.innerText = "Starting Engine...";
+                if (!ffmpeg.isLoaded()) await ffmpeg.load();
+                status.innerText = "Converting to 21fps...";
+                ffmpeg.FS('writeFile', 'input.mp4', await fetchFile(file));
+                
+                // 21fps conversion logic
+                await ffmpeg.run('-i', 'input.mp4', '-vf', 'scale=128:128,fps=21', '-c:v', 'libx264', '-profile:v', 'baseline', '-level', '3.0', '-pix_fmt', 'yuv420p', 'output.mp4');
+                
+                const data = ffmpeg.FS('readFile', 'output.mp4');
+                const url = URL.createObjectURL(new Blob([data.buffer], { type: 'video/mp4' }));
+                status.innerText = "Success!";
+                const btn = document.getElementById('downloadBtn');
+                btn.href = url;
+                btn.download = "minimod_21fps.mp4";
+                btn.style.display = "inline-block";
+            } catch (err) {
+                console.error(err);
+                status.innerText = "Error: Browser blocked the conversion.";
+            }
+        }
+    </script>
+</body>
+</html>
